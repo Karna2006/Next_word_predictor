@@ -11,15 +11,17 @@
 - **Sequences**: Input → Next char prediction
 
 ## 🏗️ **Model Architecture**
-
-```mermaid
-graph LR
-    A[Text: 886k chars] --> B[Tokenizer: 8199 vocab]
-    B --> C[Sequences: input[1:n] → target[n+1]]
-    C --> D[LSTM Layers]
-    D --> E[Dense: 8199 softmax]
-    E --> F[Next Char Prob]
-```
+Text Corpus (886k chars)
+↓
+Tokenizer (8199 vocab)
+↓
+Sequences: input[1:n] → target[n+1]
+↓
+LSTM Layers (150 units × 2)
+↓
+Dense(8199, softmax)
+↓
+Next Character Prediction
 ## Model Space
 Vocab Size: 8199
 Max Sequence Length: Variable (dynamic)
