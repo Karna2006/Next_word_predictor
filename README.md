@@ -1,87 +1,59 @@
-# Next_word_predictor
-# Next Word Predictor 🧠🔮 LSTM Char-RNN
+# Next Word Predictor (LSTM)
 
-**Character-level LSTM** for next-word prediction on **Sherlock Holmes** corpus (~1M chars, 8k+ vocab). Generates coherent text continuations. Educational RNN masterpiece!
+A word-level LSTM language model, written in TensorFlow/Keras and trained on *The Adventures of Sherlock Holmes* by Arthur Conan Doyle. Give it a few words and it predicts the next one. Run it in a loop and it generates a continuation one word at a time.
 
-## 📖 **Dataset**
-**Sherlock Holmes Adventures*:(Arthur Conan Doyle):
+## Dataset
 
-- **Chars**: ~886k
-- **Vocab**: 8,199 unique characters
-- **Sequences**: Input → Next char prediction
+- Full text of *The Adventures of Sherlock Holmes* (public domain), embedded in the notebook
+- Word-level tokenizer (`keras.preprocessing.text.Tokenizer`): **8,199-word vocabulary**
+- **96,314 training examples**, built as n-gram prefixes of each line:
+  `"the"` → `"adventures"`, `"the adventures"` → `"of"`, `"the adventures of"` → `"sherlock"`, …
+- Sequences are pre-padded to the longest line (18 tokens). The last token is the target and the rest are the input.
 
-## 🏗️ **Model Architecture**
-Text Corpus (886k chars)
-↓
-Tokenizer (8199 vocab)
-↓
-Sequences: input[1:n] → target[n+1]
-↓
-LSTM Layers (150 units × 2)
-↓
-Dense(8199, softmax)
-↓
-Next Character Prediction
-## Model Space
-Vocab Size: 8199
-Max Sequence Length: Variable (dynamic)
-LSTM: Multi-layer stacked
-Output: Softmax over 8199 chars
-Loss: Categorical Crossentropy
-Optimizer: Adam
+## Model
 
-## **Implementation Pipeline**
-# 1. Data Prep
-tokenizer = Tokenizer(char_level=True)
-tokenizer.fit_on_texts(text)
-total_words = len(tokenizer.word_index) + 1  # 8199
+```
+input (17 word ids)
+   │
+Embedding(8200 → 100)
+   │
+LSTM(150)
+   │
+Dense(8200, softmax) ──► probability of every word in the vocabulary
+```
 
-# 2. Sequence Generation
-input_sequences = []
-for sentence in text.split('\n'):
-    tokenized = tokenizer.texts_to_sequences([sentence])
-    for i in range(1, len(tokenized)):
-        input_sequences.append(tokenized[i-1:i+1])
+| | |
+|---|---|
+| Parameters | 2.21 M |
+| Loss | Categorical cross-entropy (one-hot targets) |
+| Optimizer | Adam |
+| Training | ~30 epochs on a Colab GPU; training accuracy reached **~77%** |
 
-# 3. Training (LSTM → Dense)
-model.add(Embedding(total_words, 64))
-model.add(LSTM(150, return_sequences=True))
-model.add(LSTM(150))
-model.add(Dense(total_words, activation='softmax'))
+## Generating text
 
-## **Sample Predictions**
-Input: "text someone"
-Predicted: "text someone is"
-Input: "Sherlock Holmes"
-Predicted: "Sherlock Holmes sat silent"
+```python
+text = "someone"
+for _ in range(10):
+    seq = tokenizer.texts_to_sequences([text])[0]
+    seq = pad_sequences([seq], maxlen=max_len, padding="pre")
+    next_id = np.argmax(model.predict(seq))
+    text += " " + tokenizer.index_word[next_id]
+print(text)
+```
 
-## **Generation Loop**
-def generate_text(model, tokenizer, text, num_words=10):
-    for _ in range(num_words):
-        token_text = tokenizer.texts_to_sequences([text])
-        padded = pad_sequences([token_text], maxlen=maxlen, padding='pre')
-        pos = np.argmax(model.predict(padded))
-        for word, index in tokenizer.word_index.items():
-            if index == pos:
-                text = text + " " + word
-                break
-    return text
+## Run it
 
-## **Quick Start**
-git clone https://github.com/yourusername/next-word-predictor.git
-cd next-word-predictor
+Open `Next_word_predictor.ipynb` in Google Colab with a GPU runtime and run all cells. Or run it locally:
 
-pip install tensorflow keras numpy matplotlib
-
-# GPU: Colab recommended
+```bash
+git clone https://github.com/Karna2006/Next_word_predictor.git
+cd Next_word_predictor
+pip install tensorflow numpy pandas matplotlib seaborn jupyter
 jupyter notebook Next_word_predictor.ipynb
+```
 
-## Notebook Structure
-Next_word_predictor.ipynb
-├── 📖 1. Sherlock Holmes Corpus Loading
-├── 🔤 2. Char-Level Tokenization (8199 vocab)
-├── 📊 3. Sequence Generation (input→target)
-├── 🏗️  4. LSTM Model Architecture
-├── 🎓 5. Training & Validation
-├── 🔮 6. Text Generation Demo
-└── 📈 7. Predictions & Evaluation
+## Limitations and next steps
+
+- Accuracy is measured on the training data only. There is no held-out validation split yet, so the model will overfit a single book.
+- Greedy `argmax` decoding repeats itself. Temperature or top-k sampling would give more varied text.
+- Ideas: add a validation split with early stopping, stack a second LSTM layer or switch to a GRU, and compare against a small Transformer (see [Built-my-own-GPT](https://github.com/Karna2006/Built-my-own-GPT)).
